@@ -1,4 +1,4 @@
-const CACHE = 'aes-console-v2';
+const CACHE = 'aes-console-v3';
 const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
