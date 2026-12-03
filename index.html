@@ -630,6 +630,11 @@
     display: none !important;
   }
 }
+  #netBadge.online-web {
+  color: #ef4444 !important;
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+}
   </style>
 </head>
 <body>
@@ -1239,7 +1244,20 @@
       tabDecryptBtn.addEventListener('click', () => setMobileTab('decrypt'));
 
       const netBadge = document.getElementById('netBadge');
-      function updateOnlineStatus() {
+     function updateOnlineStatus() {
+        const isInstalled =
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.navigator.standalone === true;
+
+        if (!isInstalled) {
+          netBadge.textContent = '• ONLINE READY';
+          netBadge.classList.add('online-web');
+          netBadge.classList.remove('offline');
+          return;
+        }
+
+        netBadge.classList.remove('online-web');
         const online = navigator.onLine;
         netBadge.textContent = online ? '• OFFLINE READY' : '• OFFLINE MODE';
         netBadge.classList.toggle('offline', !online);
