@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AES-256 Крипто-Консоль</title>
+
+  <!-- PWA мета-теги та маніфест -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a0e14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AES-256" />
+
+  <!-- Вбудована SVG-іконка (темний щит із неоново-зеленим замком) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0e14'/%3E%3Cpath d='M32 8L12 16v14c0 13.5 8.5 25.2 20 28 11.5-2.8 20-14.5 20-28V16L32 8z' fill='%23111720' stroke='%2300e5a0' stroke-width='3'/%3E%3Crect x='23' y='30' width='18' height='14' rx='3' fill='%2300e5a0'/%3E%3Cpath d='M26 30v-4a6 6 0 0 1 12 0v4' fill='none' stroke='%2300e5a0' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='37' r='2' fill='%230a0e14'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230a0e14'/%3E%3Cpath d='M90 24L34 46v40c0 38 24 71 56 79 32-8 56-41 56-79V46L90 24z' fill='%23111720' stroke='%2300e5a0' stroke-width='8'/%3E%3Crect x='64' y='84' width='52' height='40' rx='8' fill='%2300e5a0'/%3E%3Cpath d='M73 84V72a17 17 0 0 1 34 0v12' fill='none' stroke='%2300e5a0' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='90' cy='104' r='6' fill='%230a0e14'/%3E%3C/svg%3E"
+  />
+
+  <style>
+    /* ==========================================================================
+       1. ДИЗАЙН-ТОКЕНИ (ТАКТИЧНА ТЕМНА КОНСОЛЬ)
+       ========================================================================== */
+    :root {
+      --bg-base: #0a0e14;
+      --bg-card: #111720;
+      --bg-input: #0d1219;
+      --bg-output: #070a0f;
+      --border: #1f2a38;
+      --border-strong: #2d3c4f;
+
+      --text-main: #e2e8f0;
+      --text-muted: #7b8ca3;
+
+      --green: #00e5a0;
+      --green-dim: rgba(0, 229, 160, 0.12);
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.12);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.15);
+
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(0, 229, 160, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 100%, rgba(56, 189, 248, 0.07), transparent 42%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding:
+        calc(16px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(16px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ==========================================================================
+       2. КАРТКИ ТА ШАПКА
+       ========================================================================== */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 229, 160, 0.18), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(0, 229, 160, 0.5);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .pwa-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .net-badge {
+      border: 1px solid rgba(0, 229, 160, 0.45);
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .net-badge.offline {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    .algo-badge {
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+    }
+
+    .btn-install-pwa {
+      display: none;
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .btn-install-pwa.visible {
+      display: inline-flex;
+    }
+
+    /* ==========================================================================
+       3. КНОПКИ ТА ПОЛЯ ВВОДУ
+       ========================================================================== */
+    .btn {
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #182230;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn:hover {
+      border-color: #465a75;
+      background: #1f2c3d;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .btn-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #06100c;
+      font-weight: 700;
+    }
+
+    .btn-green:hover {
+      background: #1df2b2;
+      border-color: #1df2b2;
+    }
+
+    .btn-cyan {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #061018;
+      font-weight: 700;
+    }
+
+    .btn-cyan:hover {
+      background: #5ccbfa;
+      border-color: #5ccbfa;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .btn-grow {
+      flex: 1 1 auto;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .counter {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 240px;
+    }
+
+    .key-field {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 44px 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .key-field:focus {
+      border-color: var(--green);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    .eye-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .textarea {
+      width: 100%;
+      min-height: 118px;
+      resize: vertical;
+      padding: 11px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .textarea.mono {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+    }
+
+    .textarea.focus-green:focus {
+      border-color: var(--green);
+    }
+
+    .textarea.focus-cyan:focus {
+      border-color: var(--cyan);
+    }
+
+    .textarea.output {
+      background: var(--bg-output);
+      color: var(--green);
+    }
+
+    .textarea.output-plain {
+      background: var(--bg-output);
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       4. БЛОК КЛЮЧА
+       ========================================================================== */
+    .key-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .strength-track {
+      width: 100%;
+      height: 6px;
+      background: #1a2332;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-muted);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .strength-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       5. МОБІЛЬНІ ВКЛАДКИ ТА ДВОПАНЕЛЬНА РОБОЧА ЗОНА
+       ========================================================================== */
+    .mobile-tabs {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px;
+      gap: 6px;
+    }
+
+    .mobile-tab-btn {
+      flex: 1;
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+    }
+
+    .mobile-tab-btn.active-enc {
+      background: var(--green-dim);
+      border-color: rgba(0, 229, 160, 0.45);
+      color: var(--green);
+    }
+
+    .mobile-tab-btn.active-dec {
+      background: var(--cyan-dim);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .panel-title.enc {
+      color: var(--green);
+    }
+
+    .panel-title.dec {
+      color: var(--cyan);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gcm-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #161f2c;
+      color: var(--text-muted);
+    }
+
+    .gcm-badge.ok {
+      background: var(--green);
+      color: #06100c;
+    }
+
+    .gcm-badge.err {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       6. ТЕЛЕМЕТРІЯ ТА TOAST
+       ========================================================================== */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .tel-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .tel-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .tel-val {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+
+    .crypto-warn {
+      display: none;
+      background: var(--red-dim);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    .crypto-warn.visible {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      right: 18px;
+      background: #182230;
+      border: 1px solid var(--green);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       7. АДАПТИВНІСТЬ (МОБІЛЬНІ ЕКРАНИ)
+       ========================================================================== */
+    @media (max-width: 768px) {
+      body {
+        padding:
+          calc(10px + env(safe-area-inset-top))
+          calc(10px + env(safe-area-inset-right))
+          calc(14px + env(safe-area-inset-bottom))
+          calc(10px + env(safe-area-inset-left));
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .algo-badge {
+        display: none;
+      }
+
+      .mobile-tabs {
+        display: flex;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace .panel.mobile-hidden {
+        display: none;
+      }
+
+      .textarea.mono {
+        font-size: 16px;
+      }
+
+      .toast {
+        left: 12px;
+        right: 12px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ПОПЕРЕДЖЕННЯ ПРО ВІДСУТНІСТЬ WEB CRYPTO API -->
+    <div id="cryptoWarn" class="crypto-warn" role="alert">
+      <strong>Web Crypto API недоступний.</strong> Відкрийте сторінку через <code>https://</code> або <code>http://localhost</code> (у незахищеному контексті <code>file://</code> браузер блокує <code>crypto.subtle</code>).
+    </div>
+
+    <!-- ШАПКА -->
+    <header class="panel">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-icon">AES</div>
+          <div>
+            <h1>AES-256 Крипто-Консоль</h1>
+            <p>Автентифіковане шифрування кирилиці та координат у чисту латиницю (Base52)</p>
+          </div>
+        </div>
+        <div class="pwa-actions">
+          <span id="netBadge" class="badge net-badge">• OFFLINE READY</span>
+          <button id="btnInstallPwa" class="btn btn-sm btn-install-pwa" type="button">+ Встановити PWA</button>
+          <span class="badge algo-badge">AES-256-GCM • PBKDF2-SHA256 (250k)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- КАРТКА КЛЮЧА -->
+    <section class="panel">
+      <div class="field-label">
+        <span>Секретний ключ (від 6 до 12 символів)</span>
+        <span id="keyLenCounter" class="counter">0 / 12</span>
+      </div>
+      <div class="key-row">
+        <div class="input-wrap">
+          <input
+            id="keyInput"
+            class="key-field"
+            type="password"
+            maxlength="12"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Введіть або згенеруйте ключ..."
+            aria-label="Секретний ключ"
+          />
+          <button id="btnToggleKey" class="eye-btn" type="button" title="Показати / приховати ключ" aria-label="Показати або приховати ключ">👁</button>
+        </div>
+        <button id="btnGenKey" class="btn" type="button">🎲 Генерувати</button>
+        <button id="btnCopyKey" class="btn" type="button">📋 Копіювати</button>
+      </div>
+      <div class="strength-track">
+        <div id="strengthFill" class="strength-fill"></div>
+      </div>
+      <div class="strength-meta">
+        <span id="strengthLabel">Введіть ключ від 6 до 12 символів</span>
+      </div>
+    </section>
+
+    <!-- МОБІЛЬНИЙ ПЕРЕМИКАЧ ВКЛАДОК -->
+    <nav class="mobile-tabs" aria-label="Перемикач режимів">
+      <button id="tabEncrypt" class="mobile-tab-btn active-enc" type="button">🔒 Шифрувальник</button>
+      <button id="tabDecrypt" class="mobile-tab-btn" type="button">🔓 Дешифрувальник</button>
+    </nav>
+
+    <!-- РОБОЧА ЗОНА -->
+    <main class="workspace">
+      <!-- ШИФРУВАЛЬНИК -->
+      <section id="panelEncrypt" class="panel">
+        <div class="panel-head">
+          <span class="panel-title enc">Шифрувальник</span>
+          <button id="btnSample" class="btn btn-sm btn-ghost" type="button">Тест координат</button>
+        </div>
+        <div class="stack">
+          <div>
+            <div class="field-label">
+              <span>Вхідний текст (кирилиця, координати, +, -, :, ?)</span>
+              <span id="plainInCount" class="counter">0 симв.</span>
+            </div>
+            <textarea
+              id="plainInput"
+              class="textarea focus-green"
+              placeholder="Введіть повідомлення для шифрування..."
+            ></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnEncrypt" class="btn btn-green btn-grow" type="button">🔒 Зашифрувати</button>
+            <button id="btnClearEnc" class="btn btn-ghost" type="button">Очистити</button>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <span>Шифрограма (чиста латиниця Base52)</span>
+              <span id="cipherOutCount" class="counter">0 літер</span>
+            </div>
+            <textarea
+              id="cipherOutput"
+              class="textarea mono output"
+              readonly
+              placeholder="Тут з'явиться зашифрований текст..."
+            ></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnCopyCipher" class="btn" type="button">📋 Копіювати</button>
+            <button id="btnSendToDec" class="btn btn-grow" type="button" style="color: var(--cyan);">→ У дешифрувальник</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ДЕШИФРУВАЛЬНИК -->
+      <section id="panelDecrypt" class="panel mobile-hidden">
+        <div class="panel-head">
+          <span class="panel-title dec">Дешифрувальник</span>
+          <span id="gcmStatus" class="gcm-badge">ОЧІКУВАННЯ ШИФРОГРАМИ</span>
+        </div>
+        <div class="stack">
+          <div>
+            <div class="field-label">
+              <span>Шифрограма (латиниця Base52)</span>
+              <span id="cipherInCount" class="counter">0 літер</span>
+            </div>
+            <textarea
+              id="cipherInput"
+              class="textarea mono focus-cyan"
+              placeholder="Вставте шифрограму для розшифрування..."
+            ></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnDecrypt" class="btn btn-cyan btn-grow" type="button">🔓 Розшифрувати</button>
+            <button id="btnClearDec" class="btn btn-ghost" type="button">Очистити</button>
+          </div>
+
+          <div>
+            <div class="field-label">
+              <span>Розшифроване повідомлення</span>
+              <span id="plainOutCount" class="counter">0 симв.</span>
+            </div>
+            <textarea
+              id="plainOutput"
+              class="textarea output-plain"
+              readonly
+              placeholder="Тут з'явиться розшифрований текст..."
+            ></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnCopyPlain" class="btn btn-grow" type="button">📋 Копіювати розшифровку</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ТЕЛЕМЕТРІЯ -->
+    <section class="panel">
+      <div class="panel-title" style="color: var(--text-muted); font-size: 0.76rem;">Криптографічна телеметрія</div>
+      <div class="telemetry-grid">
+        <div class="tel-item">
+          <div class="tel-label">SALT (12 байт / HEX)</div>
+          <div id="telSalt" class="tel-val">—</div>
+        </div>
+        <div class="tel-item">
+          <div class="tel-label">IV (12 байт / HEX)</div>
+          <div id="telIv" class="tel-val">—</div>
+        </div>
+        <div class="tel-item">
+          <div class="tel-label">Операція / Пакет / Час</div>
+          <div id="telMeta" class="tel-val" style="color: var(--text-muted);">Очікування операції...</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. КОНСТАНТИ ТА КРИПТОГРАФІЧНЕ ЯДРО (100% СУМІСНІСТЬ З PYTHON FLET)
+         ======================================================================== */
+      const BASE52_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+      const PBKDF2_ITERATIONS = 250000;
+      const SALT_LEN = 12;
+      const IV_LEN = 12;
+
+      const textEncoder = new TextEncoder();
+      const textDecoder = new TextDecoder();
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      // Base52 кодування: зберігає провідні нульові байти як 'A', групує по 5 літер
+      function bytesToBase52(bytes) {
+        if (!bytes || bytes.length === 0) return '';
+        let leadingZeros = 0;
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] === 0) leadingZeros++;
+          else break;
+        }
+
+        let num = 0n;
+        for (let i = 0; i < bytes.length; i++) {
+          num = (num << 8n) | BigInt(bytes[i]);
+        }
+
+        const chars = [];
+        while (num > 0n) {
+          const rem = Number(num % 52n);
+          num = num / 52n;
+          chars.push(BASE52_ALPHABET[rem]);
+        }
+
+        const encoded = 'A'.repeat(leadingZeros) + chars.reverse().join('');
+        return encoded.replace(/(.{5})/g, '$1 ').trim();
+      }
+
+      // Base52 декодування: ігнорує пробіли/переноси, відновлює провідні нульові байти
+      function base52ToBytes(text) {
+        const cleaned = text.replace(/\s+/g, '');
+        if (!cleaned) throw new Error('Порожня шифрограма');
+
+        let leadingZeros = 0;
+        for (let i = 0; i < cleaned.length; i++) {
+          if (cleaned[i] === 'A') leadingZeros++;
+          else break;
+        }
+
+        let num = 0n;
+        for (let i = 0; i < cleaned.length; i++) {
+          const idx = BASE52_ALPHABET.indexOf(cleaned[i]);
+          if (idx === -1) {
+            throw new Error(`Неприпустимий символ: "${cleaned[i]}"`);
+          }
+          num = num * 52n + BigInt(idx);
+        }
+
+        const rawBytes = [];
+        while (num > 0n) {
+          rawBytes.push(Number(num & 0xffn));
+          num >>= 8n;
+        }
+        rawBytes.reverse();
+
+        const result = new Uint8Array(leadingZeros + rawBytes.length);
+        result.set(rawBytes, leadingZeros);
+        return result;
+      }
+
+      function ensureWebCrypto() {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('Web Crypto API недоступний у цьому контексті (потрібен HTTPS або localhost)');
+        }
+      }
+
+      async function deriveAesKey(password, salt) {
+        ensureWebCrypto();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          textEncoder.encode(password),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        return window.crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: salt,
+            iterations: PBKDF2_ITERATIONS,
+            hash: 'SHA-256'
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      }
+
+      async function encryptMessage(plaintext, password) {
+        ensureWebCrypto();
+        const t0 = performance.now();
+        const salt = window.crypto.getRandomValues(new Uint8Array(SALT_LEN));
+        const iv = window.crypto.getRandomValues(new Uint8Array(IV_LEN));
+        const key = await deriveAesKey(password, salt);
+
+        const ctBuffer = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv, tagLength: 128 },
+          key,
+          textEncoder.encode(plaintext)
+        );
+        const ctBytes = new Uint8Array(ctBuffer);
+
+        const packet = new Uint8Array(SALT_LEN + IV_LEN + ctBytes.length);
+        packet.set(salt, 0);
+        packet.set(iv, SALT_LEN);
+        packet.set(ctBytes, SALT_LEN + IV_LEN);
+
+        const cipher = bytesToBase52(packet);
+        const ms = (performance.now() - t0).toFixed(1);
+
+        return {
+          cipher,
+          saltHex: bytesToHex(salt),
+          ivHex: bytesToHex(iv),
+          bytes: packet.length,
+          ms
+        };
+      }
+
+      async function decryptMessage(cipherText, password) {
+        ensureWebCrypto();
+        const t0 = performance.now();
+        const packet = base52ToBytes(cipherText);
+        if (packet.length < SALT_LEN + IV_LEN + 16) {
+          throw new Error('Шифрограма занадто коротка або пошкоджена');
+        }
+
+        const salt = packet.slice(0, SALT_LEN);
+        const iv = packet.slice(SALT_LEN, SALT_LEN + IV_LEN);
+        const ctWithTag = packet.slice(SALT_LEN + IV_LEN);
+
+        const key = await deriveAesKey(password, salt);
+        const plainBuffer = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: iv, tagLength: 128 },
+          key,
+          ctWithTag
+        );
+
+        const plain = textDecoder.decode(plainBuffer);
+        const ms = (performance.now() - t0).toFixed(1);
+
+        return {
+          plain,
+          saltHex: bytesToHex(salt),
+          ivHex: bytesToHex(iv),
+          bytes: packet.length,
+          ms
+        };
+      }
+
+      /* ========================================================================
+         2. ЕЛЕМЕНТИ DOM ТА ДОПОМІЖНІ ФУНКЦІЇ
+         ======================================================================== */
+      const keyInput = document.getElementById('keyInput');
+      const keyLenCounter = document.getElementById('keyLenCounter');
+      const strengthFill = document.getElementById('strengthFill');
+      const strengthLabel = document.getElementById('strengthLabel');
+
+      const plainInput = document.getElementById('plainInput');
+      const cipherOutput = document.getElementById('cipherOutput');
+      const cipherInput = document.getElementById('cipherInput');
+      const plainOutput = document.getElementById('plainOutput');
+
+      const plainInCount = document.getElementById('plainInCount');
+      const cipherOutCount = document.getElementById('cipherOutCount');
+      const cipherInCount = document.getElementById('cipherInCount');
+      const plainOutCount = document.getElementById('plainOutCount');
+      const gcmStatus = document.getElementById('gcmStatus');
+
+      const telSalt = document.getElementById('telSalt');
+      const telIv = document.getElementById('telIv');
+      const telMeta = document.getElementById('telMeta');
+      const toastEl = document.getElementById('toast');
+
+      if (!window.crypto || !window.crypto.subtle) {
+        document.getElementById('cryptoWarn').classList.add('visible');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, borderColor = 'var(--green)') {
+        toastEl.textContent = msg;
+        toastEl.style.borderColor = borderColor;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+      }
+
+      function copyText(text, successMsg) {
+        if (!text) {
+          showToast('Немає даних для копіювання', 'var(--amber)');
+          return;
+        }
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '0';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          try {
+            const ok = document.execCommand('copy');
+            showToast(ok ? (successMsg || 'Скопійовано') : 'Не вдалося скопіювати', ok ? 'var(--green)' : 'var(--red)');
+          } catch (_) {
+            showToast('Не вдалося скопіювати', 'var(--red)');
+          }
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg || 'Скопійовано в буфер обміну'),
+            fallbackCopy
+          );
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function updateTelemetry(res, mode) {
+        telSalt.textContent = res.saltHex;
+        telIv.textContent = res.ivHex;
+        telMeta.textContent = `${mode} | ${res.bytes} байт | ${res.ms} мс`;
+        telMeta.style.color = mode === 'ENCRYPT' ? 'var(--green)' : 'var(--cyan)';
+      }
+
+      function validateKeyUI() {
+        const val = keyInput.value;
+        const len = val.length;
+        keyLenCounter.textContent = `${len} / 12`;
+
+        if (len === 0) {
+          strengthFill.style.width = '0%';
+          strengthFill.style.backgroundColor = 'var(--text-muted)';
+          strengthLabel.textContent = 'Введіть ключ від 6 до 12 символів';
+          strengthLabel.style.color = 'var(--text-muted)';
+          return false;
+        }
+
+        if (len < 6) {
+          strengthFill.style.width = `${(len / 12) * 100}%`;
+          strengthFill.style.backgroundColor = 'var(--red)';
+          strengthLabel.textContent = `Занадто короткий (${len}/6 мінімум)`;
+          strengthLabel.style.color = 'var(--red)';
+          return false;
+        }
+
+        let score = 0;
+        if (/[a-z]/.test(val)) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+        const ratio = Math.min(1, (len / 12) * 0.6 + (score / 4) * 0.4);
+        strengthFill.style.width = `${Math.round(ratio * 100)}%`;
+
+        if (ratio < 0.65) {
+          strengthFill.style.backgroundColor = 'var(--amber)';
+          strengthLabel.textContent = `Середній ключ (${len}/12) — додайте цифри або символи`;
+          strengthLabel.style.color = 'var(--amber)';
+        } else {
+          strengthFill.style.backgroundColor = 'var(--green)';
+          strengthLabel.textContent = `Надійний ключ (${len}/12) • PBKDF2 250k`;
+          strengthLabel.style.color = 'var(--green)';
+        }
+        return true;
+      }
+
+      /* ========================================================================
+         3. ОБРОБНИКИ ПОДІЙ
+         ======================================================================== */
+      keyInput.addEventListener('input', validateKeyUI);
+
+      document.getElementById('btnToggleKey').addEventListener('click', () => {
+        keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('btnGenKey').addEventListener('click', () => {
+        const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*-_+=?';
+        const rnd = new Uint32Array(12);
+        window.crypto.getRandomValues(rnd);
+        let generated = '';
+        for (let i = 0; i < 12; i++) {
+          generated += charset[rnd[i] % charset.length];
+        }
+        keyInput.value = generated;
+        validateKeyUI();
+        showToast('Згенеровано новий 12-символьний ключ');
+      });
+
+      document.getElementById('btnCopyKey').addEventListener('click', () => {
+        copyText(keyInput.value, 'Ключ скопійовано в буфер обміну');
+      });
+
+      plainInput.addEventListener('input', () => {
+        plainInCount.textContent = `${plainInput.value.length} симв.`;
+      });
+
+      cipherInput.addEventListener('input', () => {
+        const letters = cipherInput.value.replace(/\s+/g, '').length;
+        cipherInCount.textContent = `${letters} літер`;
+      });
+
+      document.getElementById('btnSample').addEventListener('click', () => {
+        plainInput.value = 'Точка збору: 49°14\'03"N 28°28\'06"E | Корекція: +16,39 / -317? Підтвердіть.';
+        plainInCount.textContent = `${plainInput.value.length} симв.`;
+      });
+
+      document.getElementById('btnEncrypt').addEventListener('click', async () => {
+        if (!validateKeyUI()) {
+          showToast('Ключ має містити від 6 до 12 символів!', 'var(--red)');
+          keyInput.focus();
+          return;
+        }
+        if (!plainInput.value.trim()) {
+          showToast('Введіть текст для шифрування', 'var(--amber)');
+          return;
+        }
+        try {
+          const res = await encryptMessage(plainInput.value, keyInput.value);
+          cipherOutput.value = res.cipher;
+          cipherOutCount.textContent = `${res.cipher.replace(/\s+/g, '').length} літер`;
+          updateTelemetry(res, 'ENCRYPT');
+          showToast('Зашифровано успішно (AES-256-GCM)');
+        } catch (err) {
+          showToast(`Помилка шифрування: ${err.message}`, 'var(--red)');
+        }
+      });
+
+      document.getElementById('btnDecrypt').addEventListener('click', async () => {
+        if (!validateKeyUI()) {
+          showToast('Ключ має містити від 6 до 12 символів!', 'var(--red)');
+          keyInput.focus();
+          return;
+        }
+        if (!cipherInput.value.trim()) {
+          showToast('Вставте шифрограму для дешифрування', 'var(--amber)');
+          return;
+        }
+        try {
+          const res = await decryptMessage(cipherInput.value, keyInput.value);
+          plainOutput.value = res.plain;
+          plainOutCount.textContent = `${res.plain.length} симв.`;
+          gcmStatus.textContent = '✓ АВТЕНТИЧНІСТЬ GCM ПІДТВЕРДЖЕНО';
+          gcmStatus.className = 'gcm-badge ok';
+          updateTelemetry(res, 'DECRYPT');
+          showToast('Розшифровано успішно', 'var(--cyan)');
+        } catch (_) {
+          plainOutput.value = '';
+          plainOutCount.textContent = '0 симв.';
+          gcmStatus.textContent = '✗ ПОМИЛКА GCM: НЕВІРНИЙ КЛЮЧ АБО ПОШКОДЖЕНІ ДАНІ';
+          gcmStatus.className = 'gcm-badge err';
+          showToast('Не вдалося розшифрувати! Перевірте ключ.', 'var(--red)');
+        }
+      });
+
+      document.getElementById('btnCopyCipher').addEventListener('click', () => {
+        copyText(cipherOutput.value, 'Шифрограму скопійовано');
+      });
+
+      document.getElementById('btnCopyPlain').addEventListener('click', () => {
+        copyText(plainOutput.value, 'Розшифрований текст скопійовано');
+      });
+
+      document.getElementById('btnSendToDec').addEventListener('click', () => {
+        if (!cipherOutput.value) {
+          showToast('Спочатку зашифруйте повідомлення', 'var(--amber)');
+          return;
+        }
+        cipherInput.value = cipherOutput.value;
+        cipherInCount.textContent = `${cipherInput.value.replace(/\s+/g, '').length} літер`;
+        setMobileTab('decrypt');
+        showToast('Шифрограму передано в дешифрувальник', 'var(--cyan)');
+      });
+
+      document.getElementById('btnClearEnc').addEventListener('click', () => {
+        plainInput.value = '';
+        cipherOutput.value = '';
+        plainInCount.textContent = '0 симв.';
+        cipherOutCount.textContent = '0 літер';
+      });
+
+      document.getElementById('btnClearDec').addEventListener('click', () => {
+        cipherInput.value = '';
+        plainOutput.value = '';
+        cipherInCount.textContent = '0 літер';
+        plainOutCount.textContent = '0 симв.';
+        gcmStatus.textContent = 'ОЧІКУВАННЯ ШИФРОГРАМИ';
+        gcmStatus.className = 'gcm-badge';
+      });
+
+      /* ========================================================================
+         4. PWA: МОБІЛЬНІ ВКЛАДКИ, СТАТУС МЕРЕЖІ, ВСТАНОВЛЕННЯ ТА SERVICE WORKER
+         ======================================================================== */
+      const tabEncryptBtn = document.getElementById('tabEncrypt');
+      const tabDecryptBtn = document.getElementById('tabDecrypt');
+      const panelEncrypt = document.getElementById('panelEncrypt');
+      const panelDecrypt = document.getElementById('panelDecrypt');
+
+      function setMobileTab(tab) {
+        const isEnc = tab === 'encrypt';
+        tabEncryptBtn.classList.toggle('active-enc', isEnc);
+        tabDecryptBtn.classList.toggle('active-dec', !isEnc);
+        panelEncrypt.classList.toggle('mobile-hidden', !isEnc);
+        panelDecrypt.classList.toggle('mobile-hidden', isEnc);
+      }
+
+      tabEncryptBtn.addEventListener('click', () => setMobileTab('encrypt'));
+      tabDecryptBtn.addEventListener('click', () => setMobileTab('decrypt'));
+
+      const netBadge = document.getElementById('netBadge');
+      function updateOnlineStatus() {
+        const online = navigator.onLine;
+        netBadge.textContent = online ? '• OFFLINE READY' : '• OFFLINE MODE';
+        netBadge.classList.toggle('offline', !online);
+      }
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+
+      let deferredInstallPrompt = null;
+      const btnInstallPwa = document.getElementById('btnInstallPwa');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallPwa.classList.add('visible');
+      });
+
+      btnInstallPwa.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          showToast('Встановлення PWA розпочато');
+        }
+        deferredInstallPrompt = null;
+        btnInstallPwa.classList.remove('visible');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        btnInstallPwa.classList.remove('visible');
+        deferredInstallPrompt = null;
+        showToast('Додаток AES-256 встановлено');
+      });
+
+      if (
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1')
+      ) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      validateKeyUI();
+    })();
+  </script>
+</body>
+</html>
